@@ -24,6 +24,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DevDataInitializer implements CommandLineRunner {
 
+    public static final UUID DEV_ADMIN_ID = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+    public static final UUID DEV_ANALYST_ID = UUID.fromString("a0000000-0000-0000-0000-000000000002");
+    public static final UUID DEV_USER_ID = UUID.fromString("a0000000-0000-0000-0000-000000000003");
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -32,23 +36,22 @@ public class DevDataInitializer implements CommandLineRunner {
     public void run(String... args) {
         log.info("Active profile is 'dev': checking seed accounts...");
 
-        Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElse(null);
-        Role analystRole = roleRepository.findByName("ROLE_ANALYST").orElse(null);
-        Role userRole = roleRepository.findByName("ROLE_USER").orElse(null);
+        Role adminRole = roleRepository.findByName("ROLE_ADMIN")
+                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_ADMIN").build()));
+        Role analystRole = roleRepository.findByName("ROLE_ANALYST")
+                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_ANALYST").build()));
+        Role userRole = roleRepository.findByName("ROLE_USER")
+                .orElseGet(() -> roleRepository.save(Role.builder().name("ROLE_USER").build()));
 
-        if (adminRole == null || analystRole == null || userRole == null) {
-            log.warn("Core roles not yet provisioned. Skipping dev seed.");
-            return;
-        }
-
-        seedUserIfNotExists("dev_admin", "dev_admin@finguard.local", "DevAdmin@123", Set.of(adminRole));
-        seedUserIfNotExists("dev_analyst", "dev_analyst@finguard.local", "DevAnalyst@123", Set.of(analystRole));
-        seedUserIfNotExists("dev_user", "dev_user@finguard.local", "DevUser@123", Set.of(userRole));
+        seedUserIfNotExists(DEV_ADMIN_ID, "dev_admin", "dev_admin@finguard.local", "DevAdmin@123", Set.of(adminRole));
+        seedUserIfNotExists(DEV_ANALYST_ID, "dev_analyst", "dev_analyst@finguard.local", "DevAnalyst@123", Set.of(analystRole));
+        seedUserIfNotExists(DEV_USER_ID, "dev_user", "dev_user@finguard.local", "DevUser@123", Set.of(userRole));
     }
 
-    private void seedUserIfNotExists(String username, String email, String rawPassword, Set<Role> roles) {
-        if (!userRepository.existsByUsername(username)) {
+    private void seedUserIfNotExists(UUID id, String username, String email, String rawPassword, Set<Role> roles) {
+        if (!userRepository.existsByUsername(username) && !userRepository.existsById(id)) {
             User user = User.builder()
+                    .id(id)
                     .username(username)
                     .email(email)
                     .passwordHash(passwordEncoder.encode(rawPassword))
@@ -59,7 +62,7 @@ public class DevDataInitializer implements CommandLineRunner {
                     .roles(roles)
                     .build();
             userRepository.save(user);
-            log.info("Provisioned dev account: username={}, password={}", username, rawPassword);
+            log.info("Provisioned dev account: username={}, id={}", username, id);
         }
     }
 }
