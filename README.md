@@ -228,19 +228,25 @@ Execute the test suite across all services:
 # On Linux/macOS:
 ./mvnw test
 ```
-*Result: 46 automated unit tests execute successfully.*
+*Result: 57 automated tests execute successfully.*
 
 ### 4. Run Backend Services
-Build application packages:
-```bash
-# On Windows PowerShell:
-.\mvnw.cmd clean package -DskipTests
 
-# On Linux/macOS:
-./mvnw clean package -DskipTests
+You can launch the entire stack in Docker or run the services individually from JARs:
+
+**Option A: Run Stack with Docker Compose (Recommended)**
+```bash
+docker compose --profile apps up -d --build
 ```
 
-You can run services individually from your IDE or via terminal:
+**Option B: Run Services from Pre-Built JARs**
+```bash
+# Build application packages:
+.\mvnw.cmd clean package -DskipTests   # Windows PowerShell
+./mvnw clean package -DskipTests       # Linux/macOS
+```
+
+Run services individually from your terminal or IDE:
 ```bash
 # 1. API Gateway (Port 8080)
 java -jar api-gateway/target/api-gateway-1.0.0-SNAPSHOT.jar
@@ -261,9 +267,6 @@ java -jar incident-service/target/incident-service-1.0.0-SNAPSHOT.jar
 java -jar ai-explanation-service/target/ai-explanation-service-1.0.0-SNAPSHOT.jar
 ```
 
-*Docker Note:*
-Docker image builds for the application services are being fixed; run the services from the jars above.
-
 ### 5. Launch React Dashboard
 ```bash
 cd frontend
@@ -281,26 +284,29 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 
 ---
 
-## 🧪 Automated Unit Test Verification
+## 🧪 Automated Unit & Integration Test Verification
 
-The test suite consists of **46 unit tests** built with **JUnit 5** and **Mockito** across 6 service modules. (Integration tests using Testcontainers or embedded Kafka are not yet implemented).
+The test suite consists of **57 automated tests** (55 unit tests + 2 Spring Boot integration tests with H2 database) built with **JUnit 5**, **Mockito**, and **Spring Boot Test** across all 6 service modules.
 
 | Module | Test Class | Tests Run | Result |
 | :--- | :--- | :---: | :---: |
-| `auth-service` | `InternalGatewayAuthFilterTest` | 4 | ✅ Passed |
+| `auth-service` | `InternalGatewayAuthFilterTest` | 5 | ✅ Passed |
 | `auth-service` | `JwtTokenProviderTest` | 3 | ✅ Passed |
-| `auth-service` | `AuthServiceTest` | 7 | ✅ Passed |
+| `auth-service` | `AuthServiceLockoutIntegrationTest` | 1 | ✅ Passed |
+| `auth-service` | `AuthServiceTest` | 8 | ✅ Passed |
+| `auth-service` | `DevDataInitializerTest` | 1 | ✅ Passed |
 | `api-gateway` | `CorsConfigTest` | 1 | ✅ Passed |
-| `api-gateway` | `JwtAuthenticationFilterTest` | 6 | ✅ Passed |
+| `api-gateway` | `JwtAuthenticationFilterTest` | 7 | ✅ Passed |
 | `api-gateway` | `JwtUtilsTest` | 1 | ✅ Passed |
-| `transaction-service` | `InternalGatewayAuthFilterTest` | 4 | ✅ Passed |
-| `transaction-service` | `TransactionServiceTest` | 7 | ✅ Passed |
-| `fraud-detection-service` | `FraudRuleEngineTest` | 3 | ✅ Passed |
-| `fraud-detection-service` | `FraudDetectionServiceTest` | 2 | ✅ Passed |
+| `transaction-service` | `InternalGatewayAuthFilterTest` | 5 | ✅ Passed |
+| `transaction-service` | `TransactionServiceTest` | 11 | ✅ Passed |
+| `fraud-detection-service` | `FraudDetectionServiceTest` | 4 | ✅ Passed |
+| `fraud-detection-service` | `HighAmountRuleStrategyTest` | 1 | ✅ Passed |
+| `fraud-detection-service` | `RapidActivityRuleStrategyTest` | 1 | ✅ Passed |
 | `incident-service` | `IncidentServiceTest` | 4 | ✅ Passed |
 | `ai-explanation-service` | `DeterministicFallbackExplainerTest` | 2 | ✅ Passed |
 | `ai-explanation-service` | `AiExplanationServiceTest` | 2 | ✅ Passed |
-| **Total** | **6 Service Modules** | **46** | **✅ 100% PASS** |
+| **Total** | **6 Service Modules** | **57** | **✅ 100% PASS** |
 
 ---
 
@@ -325,16 +331,15 @@ The test suite consists of **46 unit tests** built with **JUnit 5** and **Mockit
 - **API Gateway Perimeter Enforcement:** `JwtAuthenticationFilter` validates incoming JWTs, enforces the role matrix (`ROLE_USER`, `ROLE_ANALYST`, `ROLE_ADMIN`), strips spoofable client headers (`X-User-*`), and attaches a shared `X-Internal-Gateway-Key`.
 - **Microservice Isolation:** Downstream services verify the internal gateway key in constant time via `MessageDigest.isEqual(...)` before processing requests, preventing perimeter bypass.
 - **Object-Level Access Control:** `transaction-service` enforces account ownership so users with `ROLE_USER` can only access accounts tied to their `userId`, while compliance analysts and admins retain cross-account audit access.
-- **Authentication & Credential Hardening:** Passwords hashed with BCrypt; JWTs validated at the gateway. Login lockout and refresh-token hashing are work in progress (see Known Limitations).
+- **Authentication & Credential Hardening:** Passwords hashed with BCrypt; JWTs validated at the gateway; 15-minute account lockout after 5 consecutive failed login attempts; refresh tokens are stored exclusively as SHA-256 hashes.
 
 ---
 
 ## ⚠️ Known Limitations
 
-- **Auth Hardening In Progress:** The failed-login lockout counter and refresh-token hashing are not yet fully reliable; refresh tokens are still stored alongside their hash.
 - **Outbox Scope:** Implemented only in `transaction-service`. Downstream services (`fraud-detection-service`, `incident-service`) publish directly to Kafka via `KafkaTemplate`.
 - **No Dead-Letter Topics (DLT):** Unprocessable Kafka messages or consumer exceptions do not route to a dead-letter queue.
-- **Unit Tests Only:** Test coverage consists of unit tests (JUnit 5 + Mockito); no integration tests using Testcontainers or embedded Kafka are currently present.
+- **Test Scope:** Test coverage consists of 57 automated tests (unit tests and H2 integration tests); Testcontainers or embedded Kafka for full multi-container integration testing are not yet implemented.
 - **Static High-Risk Location List:** The unusual location rule checks a hardcoded list of synthetic location keywords in `UnusualLocationRuleStrategy` rather than a dynamic per-customer geographical baseline.
 - **Client Token Storage:** Authentication JWTs are stored in browser `localStorage`.
 - **Synthetic Data Heuristics:** Designed as an educational portfolio architecture using synthetic banking transactions rather than a real bank cardholder dataset or machine learning fraud model.
