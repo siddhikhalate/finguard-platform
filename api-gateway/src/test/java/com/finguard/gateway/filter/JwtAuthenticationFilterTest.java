@@ -163,4 +163,13 @@ class JwtAuthenticationFilterTest {
         assertEquals(realUserId, captured.getRequest().getHeaders().getFirst(TracingConstants.USER_ID_HEADER));
         assertEquals(internalKey, captured.getRequest().getHeaders().getFirst(TracingConstants.INTERNAL_GATEWAY_KEY_HEADER));
     }
+
+    @Test
+    @DisplayName("Should throw IllegalArgumentException during startup if internal gateway key is missing or starts with replace_with")
+    void shouldFailStartupIfInternalKeyMissingOrPlaceholder() {
+        assertThrows(IllegalArgumentException.class, () -> new JwtAuthenticationFilter(jwtUtils, objectMapper, null));
+        assertThrows(IllegalArgumentException.class, () -> new JwtAuthenticationFilter(jwtUtils, objectMapper, ""));
+        assertThrows(IllegalArgumentException.class, () -> new JwtAuthenticationFilter(jwtUtils, objectMapper, "   "));
+        assertThrows(IllegalArgumentException.class, () -> new JwtAuthenticationFilter(jwtUtils, objectMapper, "replace_with_internal_secret_gateway_key"));
+    }
 }

@@ -50,10 +50,11 @@ class JwtTokenProviderTest {
     }
 
     @Test
-    @DisplayName("Should throw IllegalArgumentException during startup if secret is missing or shorter than 32 bytes")
+    @DisplayName("Should throw IllegalArgumentException during startup if secret is missing, shorter than 32 bytes, or starts with replace_with")
     void shouldFailStartupIfSecretTooShortOrMissing() {
         assertThrows(IllegalArgumentException.class, () -> new JwtTokenProvider(null, expirationMs));
         assertThrows(IllegalArgumentException.class, () -> new JwtTokenProvider("", expirationMs));
         assertThrows(IllegalArgumentException.class, () -> new JwtTokenProvider("short-secret-under-32-bytes", expirationMs));
+        assertThrows(IllegalArgumentException.class, () -> new JwtTokenProvider("replace_with_your_generated_cryptographically_secure_256_bit_secret_base64", expirationMs));
     }
 }

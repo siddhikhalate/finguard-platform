@@ -43,4 +43,4 @@ springdoc:
 
 finguard:
   security:
-    internal-key: ${INTERNAL_GATEWAY_KEY:finguard-internal-secret-gateway-key-change-in-prod}
+    internal-key: ${INTERNAL_GATEWAY_KEY}

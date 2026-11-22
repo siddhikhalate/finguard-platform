@@ -110,7 +110,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-finguard}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-finguard_secret}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET environment variable is required}
-      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:-finguard-internal-secret-gateway-key-change-in-prod}
+      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:?INTERNAL_GATEWAY_KEY environment variable is required}
     depends_on:
       postgres:
         condition: service_healthy
@@ -135,7 +135,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-docker}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET environment variable is required}
-      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:-finguard-internal-secret-gateway-key-change-in-prod}
+      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:?INTERNAL_GATEWAY_KEY environment variable is required}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,https://*.vercel.app,https://finguard-platform.vercel.app}
     depends_on:
       auth-service:
@@ -164,7 +164,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-finguard}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-finguard_secret}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:-finguard-internal-secret-gateway-key-change-in-prod}
+      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:?INTERNAL_GATEWAY_KEY environment variable is required}
     depends_on:
       postgres:
         condition: service_healthy
@@ -196,7 +196,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:-finguard-internal-secret-gateway-key-change-in-prod}
+      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:?INTERNAL_GATEWAY_KEY environment variable is required}
     depends_on:
       postgres:
         condition: service_healthy
@@ -228,7 +228,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-finguard}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-finguard_secret}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:-finguard-internal-secret-gateway-key-change-in-prod}
+      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:?INTERNAL_GATEWAY_KEY environment variable is required}
     depends_on:
       postgres:
         condition: service_healthy
@@ -256,7 +256,7 @@ services:
       SPRING_PROFILES_ACTIVE: ${APP_PROFILE:-docker}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       OPENAI_API_KEY: ${OPENAI_API_KEY:-demo-key}
-      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:-finguard-internal-secret-gateway-key-change-in-prod}
+      INTERNAL_GATEWAY_KEY: ${INTERNAL_GATEWAY_KEY:?INTERNAL_GATEWAY_KEY environment variable is required}
     depends_on:
       kafka:
         condition: service_started

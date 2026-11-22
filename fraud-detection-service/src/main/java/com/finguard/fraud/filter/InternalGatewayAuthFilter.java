@@ -33,7 +33,7 @@ import java.time.Instant;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class InternalGatewayAuthFilter extends OncePerRequestFilter {
 
-    @Value("${finguard.security.internal-key:finguard-internal-secret-gateway-key-change-in-prod}")
+    @Value("${finguard.security.internal-key}")
     private String expectedInternalKey;
 
     private final ObjectMapper objectMapper = new ObjectMapper()
@@ -44,6 +44,14 @@ public class InternalGatewayAuthFilter extends OncePerRequestFilter {
 
     public InternalGatewayAuthFilter(String expectedInternalKey) {
         this.expectedInternalKey = expectedInternalKey;
+    }
+
+    @Override
+    protected void initFilterBean() throws ServletException {
+        super.initFilterBean();
+        if (expectedInternalKey == null || expectedInternalKey.trim().isEmpty() || expectedInternalKey.startsWith("replace_with")) {
+            throw new IllegalStateException("FATAL: INTERNAL_GATEWAY_KEY must be configured, non-blank, and not use placeholder values starting with 'replace_with'");
+        }
     }
 
     @Override

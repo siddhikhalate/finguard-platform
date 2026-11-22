@@ -38,7 +38,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     public JwtAuthenticationFilter(
             JwtUtils jwtUtils,
             ObjectMapper objectMapper,
-            @Value("${finguard.security.internal-key:finguard-internal-secret-gateway-key-change-in-prod}") String internalGatewayKey) {
+            @Value("${finguard.security.internal-key}") String internalGatewayKey) {
+        if (internalGatewayKey == null || internalGatewayKey.trim().isEmpty() || internalGatewayKey.startsWith("replace_with")) {
+            throw new IllegalArgumentException("FATAL: INTERNAL_GATEWAY_KEY must be configured, non-blank, and not use placeholder values starting with 'replace_with'");
+        }
         this.jwtUtils = jwtUtils;
         this.objectMapper = objectMapper;
         this.internalGatewayKey = internalGatewayKey;

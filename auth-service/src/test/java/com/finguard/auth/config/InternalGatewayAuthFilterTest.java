@@ -77,4 +77,13 @@ class InternalGatewayAuthFilterTest {
         verify(filterChain, times(1)).doFilter(request, response);
         assertEquals(200, response.getStatus());
     }
+
+    @Test
+    @DisplayName("Should throw IllegalStateException during filterBean initialization if key is missing or placeholder")
+    void shouldFailInitIfKeyMissingOrPlaceholder() {
+        assertThrows(IllegalStateException.class, () -> new InternalGatewayAuthFilter(null).initFilterBean());
+        assertThrows(IllegalStateException.class, () -> new InternalGatewayAuthFilter("").initFilterBean());
+        assertThrows(IllegalStateException.class, () -> new InternalGatewayAuthFilter("   ").initFilterBean());
+        assertThrows(IllegalStateException.class, () -> new InternalGatewayAuthFilter("replace_with_internal_secret_gateway_key").initFilterBean());
+    }
 }
