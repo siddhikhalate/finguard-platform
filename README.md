@@ -21,6 +21,18 @@ UI demo at https://finguard-platform.vercel.app/ runs on built-in sample data (d
 
 ---
 
+## 📸 Screenshots (Demo Mode)
+
+| Operations Dashboard | Transaction Management Hub |
+| :---: | :---: |
+| ![FinGuard Operations Dashboard](docs/screenshots/finguard-dashboard.png) | ![FinGuard Transaction Hub](docs/screenshots/finguard-transactions.png) |
+
+| Incident Investigation & AI Explainer |
+| :---: |
+| ![FinGuard Incident Investigation](docs/screenshots/finguard-incident.png) |
+
+---
+
 ## 🏛️ System Architecture
 
 ```mermaid
@@ -182,6 +194,36 @@ Relational microservices maintain dedicated PostgreSQL databases with Flyway mig
 - **`fraud_db`:** `fraud_rules`, `risk_assessments`, `triggered_rules`.
 - **`incident_db`:** `fraud_incidents`, `incident_audit_logs`.
 - **AI Explanations:** Stored in-memory in `AiExplanationService` via `ConcurrentHashMap` (no persistent database).
+
+---
+
+## 🔌 REST API Endpoints (via API Gateway `:8080`)
+
+All protected routes validate the `Authorization: Bearer <token>` JWT at `api-gateway` and forward `X-User-Id`, `X-User-Roles`, and `X-Internal-Gateway-Key` downstream.
+
+| Service | Method | Path | Access | Purpose |
+| :--- | :---: | :--- | :--- | :--- |
+| **Auth** | `POST` | `/api/v1/auth/register` | Public | Register user account (`ROLE_USER`) |
+| **Auth** | `POST` | `/api/v1/auth/login` | Public | Authenticate and issue JWT + refresh token |
+| **Auth** | `POST` | `/api/v1/auth/refresh` | Public | Exchange refresh token for new access token |
+| **Auth** | `GET` | `/api/v1/auth/me` | Authenticated | Get current user profile & roles |
+| **Auth** | `GET` | `/api/v1/auth/validate` | Authenticated | Introspect Bearer JWT claims |
+| **Auth** | `PUT` | `/api/v1/auth/users/{id}/roles` | `ADMIN` | Update user role assignments |
+| **Transactions** | `POST` | `/api/v1/transactions` | `USER` / `ANALYST` / `ADMIN` | Submit transaction + atomic `OutboxEvent` (supports `Idempotency-Key`) |
+| **Transactions** | `GET` | `/api/v1/transactions` | `USER` / `ANALYST` / `ADMIN` | Paginated transactions by `accountId` (ownership enforced for `USER`) |
+| **Transactions** | `GET` | `/api/v1/transactions/{id}` | `USER` / `ANALYST` / `ADMIN` | Fetch transaction details by ID |
+| **Transactions** | `GET` | `/api/v1/transactions/accounts` | `USER` / `ANALYST` / `ADMIN` | List owned accounts (or all accounts for `ANALYST`/`ADMIN`) |
+| **Transactions** | `GET` | `/api/v1/transactions/accounts/{accountId}` | `USER` / `ANALYST` / `ADMIN` | Get account balance & metadata |
+| **Fraud** | `GET` | `/api/v1/fraud/assessments/{transactionId}` | `ANALYST` / `ADMIN` | Get risk assessment & triggered rules for a transaction |
+| **Fraud** | `GET` | `/api/v1/fraud/assessments` | `ANALYST` / `ADMIN` | Paginated recent risk assessments |
+| **Fraud** | `GET` | `/api/v1/fraud/rules` | `ANALYST` / `ADMIN` | List configured fraud detection rules |
+| **Fraud** | `PUT` | `/api/v1/fraud/rules/{ruleId}` | `ADMIN` | Update fraud rule thresholds & active status |
+| **Incidents** | `GET` | `/api/v1/incidents` | `ANALYST` / `ADMIN` | Paginated fraud incidents (optional `status` filter) |
+| **Incidents** | `GET` | `/api/v1/incidents/{id}` | `ANALYST` / `ADMIN` | Detailed incident dossier + audit history |
+| **Incidents** | `PUT` | `/api/v1/incidents/{id}/assign` | `ANALYST` / `ADMIN` | Assign incident to a compliance analyst |
+| **Incidents** | `PUT` | `/api/v1/incidents/{id}/status` | `ANALYST` / `ADMIN` | Transition incident investigation status |
+| **AI Explainer** | `POST` | `/api/v1/ai/explain` | `ANALYST` / `ADMIN` | Generate Spring AI narrative (with deterministic fallback) |
+| **AI Explainer** | `GET` | `/api/v1/ai/incidents/{incidentId}` | `ANALYST` / `ADMIN` | Retrieve cached explanation for an incident |
 
 ---
 
